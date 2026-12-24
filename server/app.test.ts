@@ -140,6 +140,27 @@ describe('HTTP routes', () => {
       rooms: [{ roomUrl }],
     });
   });
+
+  test('/debug_state is off in production', async () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    const production = createServer({ clientDir });
+    vi.unstubAllEnvs();
+    await new Promise<void>((resolve) => {
+      production.httpServer.listen(0, resolve);
+    });
+    const { port } = production.httpServer.address() as AddressInfo;
+
+    try {
+      const res = await fetch(`http://localhost:${port}/debug_state`, {
+        redirect: 'manual',
+      });
+
+      expect(res.status).toBe(302);
+      expect(res.headers.get('location')).toBe('/');
+    } finally {
+      await production.io.close();
+    }
+  });
 });
 
 describe('socket protocol', () => {
