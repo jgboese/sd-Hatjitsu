@@ -14,6 +14,11 @@ import {
 export interface ServerOptions {
   /** The built client to serve; defaults to the output of `yarn build` */
   clientDir?: string;
+  /**
+   * Whether to serve `/debug_state`, which shows every room and session id to anyone who asks;
+   * off by default in production
+   */
+  debugState?: boolean;
 }
 
 /**
@@ -22,6 +27,7 @@ export interface ServerOptions {
  */
 export function createServer({
   clientDir = path.join(import.meta.dirname, '..', 'dist'),
+  debugState = process.env.NODE_ENV !== 'production',
 }: ServerOptions = {}) {
   const lobby = new Lobby();
   const stats: Stats = {
@@ -50,12 +56,14 @@ export function createServer({
 
   app.get('/', sendIndex);
 
-  app.get('/debug_state', (_req, res) => {
-    res.json({
-      stats,
-      rooms: [...lobby.rooms.values()].map((room) => room.json()),
+  if (debugState) {
+    app.get('/debug_state', (_req, res) => {
+      res.json({
+        stats,
+        rooms: [...lobby.rooms.values()].map((room) => room.json()),
+      });
     });
-  });
+  }
 
   app.get('/:id', (req, res) => {
     if (lobby.getRoom(req.params.id)) {
